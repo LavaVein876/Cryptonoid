@@ -1,0 +1,165 @@
+{% extends "core/base.html" %}
+{% block content %}
+  <div class="max-w-4xl mx-auto space-y-6">
+    <h1 class="text-2xl font-semibold">Dashboard</h1>
+
+    <!-- Messages -->
+    {% if messages %}
+      <div class="space-y-2">
+        {% for m in messages %}
+          <div class="p-2 rounded
+            {% if m.tags == 'success' %}bg-green-50 text-green-700
+            {% elif m.tags == 'error' %}bg-red-50 text-red-700
+            {% else %}bg-gray-50 text-gray-700{% endif %}">
+            {{ m }}
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <!-- Search -->
+    <form method="get" class="flex gap-2">
+      <input
+        type="text"
+        name="q"
+        placeholder="Search multiple: btc eth sol OR btc,eth,sol"
+        class="flex-1 border rounded px-3 py-2"
+        value="{{ request.GET.q|default:'' }}"
+        required
+      />
+      <button class="px-4 py-2 rounded bg-teal-600 text-white">Search</button>
+    </form>
+
+    {% if not_found and request.GET.q %}
+      <div class="p-3 rounded bg-yellow-50 text-yellow-800">
+        Not found: {{ not_found|join:", " }}
+      </div>
+    {% endif %}
+
+    {% if search_results %}
+      <div class="text-sm text-gray-500">Prices cached for ~{{ prices_ttl }}s</div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full border rounded">
+          <thead class="bg-gray-50">
+            <tr>
+              <th class="text-left p-2">Symbol</th>
+              <th class="text-left p-2">Name</th>
+              <th class="text-left p-2">Price (USD)</th>
+              <th class="text-left p-2">Add to Portfolio</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in search_results %}
+              <tr class="border-t">
+                <td class="p-2 font-medium">{{ row.symbol }}</td>
+                <td class="p-2">{{ row.name }}</td>
+                <td class="p-2">${{ row.price_usd }}</td>
+                <td class="p-2">
+                  <form method="post" class="flex items-center gap-2">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="add">
+                    <input type="hidden" name="coin_id" value="{{ row.coin_id }}">
+                    <input
+                      type="number"
+                      name="amount"
+                      step="0.00000001"
+                      placeholder="Amount"
+                      class="border rounded px-2 py-1 w-40"
+                      required
+                    />
+                    <button class="px-3 py-1 rounded border hover:bg-gray-50">ADD</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% elif request.GET.q %}
+      <div class="p-3 rounded bg-gray-50 text-gray-700">
+        No results for "{{ request.GET.q }}".
+      </div>
+    {% endif %}
+
+    <!-- Your Holdings -->
+    <div class="space-y-2">
+      <h2 class="text-xl font-semibold">Your Holdings</h2>
+
+      {% if holdings %}
+        <div class="text-sm text-gray-500">Prices cached for ~{{ prices_ttl }}s</div>
+        <div class="overflow-x-auto">
+          <table class="w-full border rounded">
+            <thead class="bg-gray-50">
+              <tr>
+                <th class="text-left p-2">Symbol</th>
+                <th class="text-left p-2">Name</th>
+                <th class="text-right p-2">Amount</th>
+                <th class="text-right p-2">Price (USD)</th>
+                <th class="text-right p-2">Value (USD)</th>
+                <th class="text-left p-2">Modify</th>
+                <th class="text-left p-2">Delete</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for h in holdings %}
+                <tr class="border-t">
+                  <td class="p-2 font-medium">{{ h.symbol }}</td>
+                  <td class="p-2">{{ h.name }}</td>
+                  <td class="p-2 text-right">{{ h.amount }}</td>
+                  <td class="p-2 text-right">${{ h.price }}</td>
+                  <td class="p-2 text-right">${{ h.value }}</td>
+                  <td class="p-2">
+                    <!-- Modify by delta (+/-) OR set new amount -->
+                    <form method="post" class="flex items-center gap-2">
+                      {% csrf_token %}
+                      <input type="hidden" name="action" value="edit">
+                      <input type="hidden" name="holding_id" value="{{ h.holding_id }}">
+                      <input
+                        type="number"
+                        name="amount_change"
+                        step="0.00000001"
+                        placeholder="+/- change"
+                        class="border rounded px-2 py-1 w-36"
+                      />
+                      <span class="text-gray-400 text-sm">or</span>
+                      <input
+                        type="number"
+                        name="new_amount"
+                        step="0.00000001"
+                        placeholder="set amount"
+                        class="border rounded px-2 py-1 w-36"
+                      />
+                      <button class="px-3 py-1 rounded border hover:bg-gray-50">Save</button>
+                    </form>
+                  </td>
+                  <td class="p-2">
+                    <form method="post" onsubmit="return confirm('Delete this holding?');">
+                      {% csrf_token %}
+                      <input type="hidden" name="action" value="delete">
+                      <input type="hidden" name="holding_id" value="{{ h.holding_id }}">
+                      <button class="px-3 py-1 rounded border hover:bg-red-100">Delete</button>
+                    </form>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+            <tfoot>
+              <tr class="bg-gray-50 font-semibold">
+                <td class="p-2" colspan="4">Total</td>
+                <td class="p-2 text-right">${{ total_value }}</td>
+                <td class="p-2" colspan="2"></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      {% else %}
+        <div class="p-3 rounded bg-gray-50 text-gray-700">
+          You have no holdings yet. Search above and add a coin to get started.
+        </div>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}
+
+

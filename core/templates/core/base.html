@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+        <script src="https://cdn.tailwindcss.com"></script>
+        <title>Crypto</title>
+    </head>
+
+    <body>
+        <nav class="py-6 px-6 flex justify-between items-center border-b border-gray-200">
+            <a href="/" class="text-xl font-semibold">Crypto</a>
+
+            <div class="space-x-6">
+                {% if request.user.is_authenticated %}
+                {% if request.resolver_match.url_name != "dashboard" %}
+                <a href="{% url 'dashboard'%}" class=" px-6 py-3 text-lg font-semibold bg-teal-500 text-white rounded hover:bg-teal-700">Dashboard</a>
+                {% endif %}
+                <form method="post" action="{% url 'logout' %}" class="inline m-0">
+                    {% csrf_token %}
+                    <button type="submit" class=" px-4 py-2 text-lg font-semibold bg-teal-500 text-white rounded hover:bg-teal-700">Log out</button>
+                </form>
+                {% else %}
+                <a href="{% url 'login' %}" class=" px-6 py-3 text-lg font-semibold bg-teal-500 text-white rounded hover:bg-teal-700">Log in</a>
+                <a href="{% url 'signup' %}" class=" px-6 py-3 text-lg font-semibold bg-teal-500 text-white rounded hover:bg-teal-700">Sign up</a>
+                {% endif %}
+            </div>
+        </nav>
+        <div class="px-6 py-6">
+            {% block content %}
+            {% endblock %}
+        </div>
+    </body>
+</html>
+
+
